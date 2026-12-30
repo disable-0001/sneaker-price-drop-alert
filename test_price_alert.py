@@ -27,4 +27,11 @@ except RuntimeError:
 p.os.environ["BARCODES_TOKEN"] = "x"
 p.request = lambda *a, **k: {"error": False, "results": {"sites": [{"currency": "EUR", "sizes": [{"eu": "42 1/2", "price": 259}, {"eu": "43", "price": 1}, {"eu": "42.5", "price": 255}]}]}}
 assert p.resale_price("stockx", "DZ5485-612", "42.5")["price"] == 255
+sent = []
+p.request = lambda url, body=None, headers=None: sent.append((url, body))
+for name in ("DISCORD_WEBHOOK_URL", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID"):
+    p.os.environ.pop(name, None)
+p.os.environ.update(GITHUB_TOKEN="x", GITHUB_REPOSITORY="me/alerts")
+p.send(["Samba, EU 42: 90 EUR at A (at or below 100) https://hypeibiza.com/p/x"])
+assert len(sent) == 1 and sent[0][1]["title"] == "Samba, EU 42: 90 EUR at A (at or below 100)" and "https://" in sent[0][1]["body"]
 print("ok")

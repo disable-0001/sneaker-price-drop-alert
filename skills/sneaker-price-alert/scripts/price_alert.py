@@ -131,7 +131,7 @@ def send(lines):
         request(f"https://api.telegram.org/bot{env('TELEGRAM_TOKEN')}/sendMessage",
                 {"chat_id": env("TELEGRAM_CHAT_ID"), "text": text[:4000], "disable_web_page_preview": True})
     if env("GITHUB_TOKEN") and env("GITHUB_REPOSITORY"):
-        title = lines[0][:120] if len(lines) == 1 else f"{len(lines)} sneaker price alerts"
+        title = lines[0].rsplit(" http", 1)[0][:200] if len(lines) == 1 else f"{len(lines)} sneaker price alerts"
         request(f"https://api.github.com/repos/{env('GITHUB_REPOSITORY')}/issues",
                 {"title": title, "body": "\n".join([f"- {line}" for line in lines] + ["", f"@{env('GITHUB_REPOSITORY').split('/')[0]}"])},
                 {"Authorization": f"Bearer {env('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"})
