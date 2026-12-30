@@ -1,0 +1,35 @@
+name: price alert
+
+on:
+  schedule:
+    - cron: "17 7,17 * * *"   # Twice a day, UTC.
+  workflow_dispatch:
+
+permissions:
+  contents: write   # history.csv
+  issues: write     # the alert
+
+concurrency: price-alert
+
+jobs:
+  check:
+    # The schedule runs in your copy, not in the template.
+    if: github.event_name != 'schedule' || github.repository != 'disable-0001/sneaker-price-drop-alert'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 test_price_alert.py
+      - run: python3 price_alert.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BARCODES_TOKEN: ${{ secrets.BARCODES_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save the price history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.csv
+          git diff --cached --quiet || (git commit -m "Prices of $(date -u +%F)" && git push)
